@@ -4,7 +4,7 @@ Flash Linux to a USB drive **from the PS5 itself**. No PC needed.
 
 Linux Flasher is a payload for jailbroken PS5 consoles. It opens a page in the PS5 browser (or on your phone) where you download the image, pick a USB drive and press Flash.
 
-It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 7.3.8 (2026-12-20), tested on firmware 13.60 on the PS5 Fat and PS5 Pro.
+It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 7.3.8 (2026-12-20).
 
 ![Linux Flasher](docs/images/linux-flasher-2.0.0.png)
 
@@ -22,7 +22,7 @@ It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 
 
 Get `Linux_Flasher.elf` from [Releases](https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest).
 
-Version 1.6.4 and older can no longer download the image (the old image was removed), so use 1.6.5 or newer.
+Version 1.6.4 and older can no longer download the image (the old image was removed), so use 2.0.0 or newer.
 
 ## How to use
 
