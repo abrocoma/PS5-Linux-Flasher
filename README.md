@@ -22,8 +22,6 @@ It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 
 
 Get `Linux_Flasher.elf` from [Releases](https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest).
 
-Version 1.6.4 and older can no longer download the image (the old image was removed), so use 2.0.0 or newer.
-
 ## How to use
 
 1. Copy `Linux_Flasher.elf` to the **root** of the USB drive you load payloads from.
