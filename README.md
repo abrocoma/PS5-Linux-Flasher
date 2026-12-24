@@ -17,6 +17,7 @@ It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 
 - **Checks every byte:** after writing, the drive is read back and compared.
 - **Safe by default:** your payload drive is never offered as a target, and drives that are too small are hidden.
 - **Home screen tile** under Media, and it keeps running if you close the browser.
+- **USB-less M.2 boot (M2 button):** for [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) on an M.2 — installs the [m2linux](https://github.com/abrocoma/PS5-CachyOS/tree/main/m2linux) starter to internal storage and sets the GPU VRAM, so Linux boots from the M.2 with no USB attached.
 
 ## Download
 
