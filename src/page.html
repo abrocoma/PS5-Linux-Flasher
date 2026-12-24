@@ -160,7 +160,7 @@ pre{white-space:pre-wrap;word-break:break-all;font:12px/1.5 ui-monospace,"DejaVu
 <header>
 <div class="hl"><div id="conn"><i></i><span>Connected</span></div></div>
 <div class="brand"><div class="bt"><div class="logo" id="logo"></div><h1 id="appname">Linux Flasher</h1></div><div class="tagline">Flash Linux to USB on your PS5 &middot; <span id="ver"></span> &middot; by <a class="gh" href="https://github.com/abrocoma/PS5-Linux-Flasher" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>github.com/abrocoma</a></div></div>
-<div class="hr"><button class="bootb" id="b-boot" style="display:none" onclick="bootLinux()"></button><button class="ib" title="Stop" onclick="quit()" id="b-off"></button></div>
+<div class="hr"><button class="bootb" id="b-boot" style="display:none" onclick="bootLinux()"></button><button class="ib" title="m2linux — USB-less M.2 boot" onclick="openM2Menu()" id="b-m2">M2</button><button class="ib" title="Stop" onclick="quit()" id="b-off"></button></div>
 </header>
 <div class="grid">
  <div class="step s1">
@@ -395,6 +395,33 @@ function test(kind,dev){
 }
 function bootLinux(){ask('Boot Linux?','The PS5 switches to Linux with your loader. Make sure the Linux drive is plugged in.','',ic('play')+'Boot Linux',false,function(){
   get('/api/bootlinux',function(r){if(r.ok){$('atitle').textContent='Starting Linux\u2026';$('asub').textContent=r.detail||'';}else activity({icon:'alert',color:'var(--bad)',title:'Boot failed',sub:'',stages:['Boot'],stage:0,err:true,frac:0,msg:esc(r.detail||r.error),log:''});});});}
+function openM2Menu(){
+  $('mt').innerHTML=ic('dl')+'m2linux \u2014 USB-less M.2 boot';
+  $('mp').textContent='Boot Linux from the M.2 with no USB attached, and set its VRAM. CachyOS must already be on the M.2.';
+  $('mw').innerHTML=
+    '<button class="pri" style="width:100%;margin:6px 0;padding:10px;text-align:left" onclick="mclose();setupM2()">'+ic('dl')+'Set up USB-less boot<br><span class="im">download the starter to internal storage</span></button>'+
+    '<div style="margin-top:10px">GPU VRAM for USB-less boot:<br>'+
+      '<select id="m2vram" style="margin:6px 8px 0 0;padding:4px">'+
+        '<option value="512">512 MB (default)</option>'+
+        '<option value="2048">2 GB</option>'+
+        '<option value="4096" selected>4 GB</option>'+
+        '<option value="6144">6 GB</option>'+
+        '<option value="8192">8 GB</option>'+
+      '</select>'+
+      '<button class="pri" onclick="var v=$(\'m2vram\').value;mclose();setVram(v)">Set VRAM</button></div>';
+  var b=$('mok');b.className='pri';b.innerHTML='Close';mcb=null;
+  $('modal').className='on';
+}
+function setVram(mb){
+  $('atitle').textContent='Setting VRAM\u2026';$('asub').textContent=mb+' MB';
+  get('/api/setvram?mb='+encodeURIComponent(mb),function(r){
+    if(r.ok){$('atitle').textContent='VRAM set';$('asub').textContent=r.detail||'';}
+    else activity({icon:'alert',color:'var(--bad)',title:'VRAM failed',sub:'',stages:['VRAM'],stage:0,err:true,frac:0,msg:esc(r.detail||r.error),log:''});
+  });
+}
+function setupM2(){ask('Set up USB-less boot?','Downloads the m2linux starter to the PS5 internal storage so Linux boots from the M.2 with no USB drive plugged in. CachyOS must already be on the M.2.','',ic('dl')+'Set it up',false,function(){
+  $('atitle').textContent='Setting up m2linux\u2026';$('asub').textContent='Downloading the starter (~33 MB)';
+  get('/api/setupm2',function(r){if(r.ok){$('atitle').textContent='m2linux ready';$('asub').textContent=r.detail||'';}else activity({icon:'alert',color:'var(--bad)',title:'m2linux setup failed',sub:'',stages:['Setup'],stage:0,err:true,frac:0,msg:esc(r.detail||r.error),log:''});});});}
 function quit(){ask('Stop Linux Flasher?','The page stops working until you load the payload again.','', ic('power')+'Stop',true,function(){
   get('/api/quit',function(r){if(r.ok){conn(false);$('atitle').textContent='Stopped';$('asub').textContent='Load the payload again to use it.';}else activity({icon:'alert',color:'var(--bad)',title:'Can’t stop now',sub:'',stages:['Stop'],stage:0,err:true,frac:0,msg:esc(r.detail||r.error),log:''});});});}
 /* static icons */

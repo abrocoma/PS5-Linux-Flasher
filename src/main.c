@@ -35,6 +35,7 @@
 #include <ps5/kernel.h>
 
 #include "drivename.h"
+#include "m2linux.h"
 #ifdef WITH_LOADER
 int boot_linux(char *src, size_t sl, char *err, size_t el);
 #endif
@@ -742,7 +743,7 @@ static int handle(int fd) {
   if (q)
     *q++ = 0;
 
-  char dev[40], authid[24], force[4], mpath[64], img[1024];
+  char dev[40], authid[24], force[4], mpath[64], img[1024], mb[16];
   query_param(q, "img", img, sizeof(img));
   url_decode(img);
   char url[1024], sha[80];
@@ -753,6 +754,7 @@ static int handle(int fd) {
   query_param(q, "dev", dev, sizeof(dev));
   query_param(q, "authid", authid, sizeof(authid));
   query_param(q, "force", force, sizeof(force));
+  query_param(q, "mb", mb, sizeof(mb));
 
   /* optional experiment: run this request with a different authid */
   uint64_t old_authid = 0;
@@ -807,6 +809,18 @@ static int handle(int fd) {
       result(&out, 0, "boot", EIO, err);
     }
 #endif
+  } else if (strcmp(path, "/api/setupm2") == 0) {
+    char msg[400];
+    if (job_busy() || dl_busy()) {
+      result(&out, 0, "setupm2", EBUSY, "A flash or download is running.");
+    } else {
+      int ok = (m2_setup(msg, sizeof(msg)) == 0);
+      result(&out, ok, "setupm2", ok ? 0 : EIO, msg);
+    }
+  } else if (strcmp(path, "/api/setvram") == 0) {
+    char msg[200];
+    int ok = (m2_setvram(atoi(mb), msg, sizeof(msg)) == 0);
+    result(&out, ok, "setvram", ok ? 0 : EIO, msg);
   } else if (strcmp(path, "/api/quit") == 0) {
     if (job_busy() || dl_busy()) {
       result(&out, 0, "quit", EBUSY, "A flash or download is running. Cancel it first.");
