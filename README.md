@@ -6,7 +6,7 @@ Linux Flasher is a payload for jailbroken PS5 consoles. It opens a page in the P
 
 It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 7.3.8 (2026-12-20).
 
-![Linux Flasher](docs/images/linux-flasher-2.1.0.png)
+![Linux Flasher](docs/images/linux-flasher-2.1.1.png)
 
 <sub>Screenshot with example data.</sub>
 
@@ -42,7 +42,7 @@ All versions are under [Releases](https://github.com/abrocoma/PS5-Linux-Flasher/
 
 ## Start Linux from the M.2 without USB
 
-![The M2 menu](docs/images/m2-menu-2.1.0.png)
+![The M2 menu](docs/images/m2-menu-2.1.1.png)
 
 For [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) on an M.2 SSD (experimental). The Flasher doesn't install Linux on the M.2 itself; that is done from CachyOS on a USB drive.
 
