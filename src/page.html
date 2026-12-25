@@ -190,7 +190,7 @@ pre{white-space:pre-wrap;word-break:break-all;font:12px/1.5 ui-monospace,"DejaVu
   </div>
  </div>
 </div>
-<div id="modal"><div class="mbox"><h3 id="mt"></h3><p id="mp"></p><div class="what" id="mw"></div><div class="mbtn"><button onclick="mclose()">Cancel</button><button id="mok"></button></div></div></div>
+<div id="modal"><div class="mbox"><h3 id="mt"></h3><p id="mp"></p><div class="what" id="mw"></div><div class="mbtn"><button id="mcan" onclick="mclose()">Cancel</button><button id="mok"></button></div></div></div>
 <script>
 var I={
 usb:'<path d="M9 2h6v5H9z"/><path d="M7 7h10v9a5 5 0 0 1-10 0z"/><path d="M10 4h.01M14 4h.01"/>',
@@ -228,7 +228,7 @@ function pretty(n){return n.replace(/\.(img|iso)(\.xz)?$/i,'')}
 /* ---- modal ---- */
 var mcb=null;
 function ask(title,text,what,okLabel,danger,cb){$('mt').innerHTML=ic(danger?'alert':'info')+esc(title);$('mp').textContent=text;$('mw').innerHTML=what;
-  var b=$('mok');b.className=danger?'dan':'pri';b.innerHTML=okLabel;mcb=cb;$('modal').className='on';}
+  var b=$('mok');b.className=danger?'dan':'pri';b.innerHTML=okLabel;$('mcan').style.display='';mcb=cb;$('modal').className='on';}
 function mclose(){$('modal').className='';mcb=null}
 $('mok').onclick=function(){var f=mcb;mclose();if(f)f();};
 /* ---- tabs ---- */
@@ -399,7 +399,7 @@ function openM2Menu(){
   $('mt').innerHTML=ic('dl')+'m2linux \u2014 USB-less M.2 boot';
   $('mp').textContent='Boot Linux from the M.2 with no USB attached, and set its VRAM. CachyOS must already be on the M.2.';
   $('mw').innerHTML=
-    '<button class="pri" style="width:100%;margin:6px 0;padding:10px;text-align:left" onclick="mclose();setupM2()">'+ic('dl')+'Set up USB-less boot<br><span class="im">download the starter to internal storage</span></button>'+
+    '<button class="pri" style="width:100%;margin:6px 0;padding:10px;text-align:left" onclick="mclose();setupM2()">'+ic('dl')+'Set up USB-less boot <span style="color:#fff;font-size:13px">(/data/ps5-linux)</span></button>'+
     '<div style="margin-top:10px">GPU VRAM for USB-less boot:<br>'+
       '<select id="m2vram" style="margin:6px 8px 0 0;padding:4px">'+
         '<option value="512">512 MB (default)</option>'+
@@ -409,7 +409,7 @@ function openM2Menu(){
         '<option value="8192">8 GB</option>'+
       '</select>'+
       '<button class="pri" onclick="var v=$(\'m2vram\').value;mclose();setVram(v)">Set VRAM</button></div>';
-  var b=$('mok');b.className='pri';b.innerHTML='Close';mcb=null;
+  var b=$('mok');b.className='pri';b.innerHTML='Close';$('mcan').style.display='none';mcb=null;
   $('modal').className='on';
 }
 function setVram(mb){

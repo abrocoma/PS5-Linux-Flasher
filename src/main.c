@@ -40,7 +40,7 @@
 int boot_linux(char *src, size_t sl, char *err, size_t el);
 #endif
 
-#define VERSION "2.1.0"
+#define VERSION "2.1.1"
 #define PORT 9077
 #define TEST_BYTES (1024 * 1024)
 
