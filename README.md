@@ -6,7 +6,7 @@ Linux Flasher is a payload for jailbroken PS5 consoles. It opens a page in the P
 
 It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 7.3.8 (2026-12-20).
 
-![Linux Flasher](docs/images/linux-flasher-2.0.0.png)
+![Linux Flasher](docs/images/linux-flasher-2.1.0.png)
 
 <sub>Screenshot with example data.</sub>
 
@@ -17,11 +17,14 @@ It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 
 - **Checks every byte:** after writing, the drive is read back and compared.
 - **Safe by default:** your payload drive is never offered as a target, and drives that are too small are hidden.
 - **Home screen tile** under Media, and it keeps running if you close the browser.
-- **USB-less M.2 boot (M2 button):** for [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) on an M.2 — installs the [m2linux](https://github.com/abrocoma/PS5-CachyOS/tree/main/m2linux) starter to internal storage and sets the GPU VRAM, so Linux boots from the M.2 with no USB attached.
+- **Start Linux from the M.2 without USB:** the **M2** button sets it up, GPU VRAM included. See [below](#start-linux-from-the-m2-without-usb).
 
 ## Download
 
-Get `Linux_Flasher.elf` from [Releases](https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest).
+- [Linux_Flasher.elf](https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest/download/Linux_Flasher.elf): this app
+- [m2loader.elf](https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest/download/m2loader.elf): only needed to start Linux from the M.2 without USB
+
+All versions are under [Releases](https://github.com/abrocoma/PS5-Linux-Flasher/releases).
 
 ## How to use
 
@@ -36,6 +39,19 @@ Get `Linux_Flasher.elf` from [Releases](https://github.com/abrocoma/PS5-Linux-Fl
 
 - The download stays on the PS5 until you delete it (bin icon), so you can flash more drives without downloading again.
 - To quit, use the power button at the top right.
+
+## Start Linux from the M.2 without USB
+
+![The M2 menu](docs/images/m2-menu-2.1.0.png)
+
+For [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) on an M.2 SSD (experimental). The Flasher doesn't install Linux on the M.2 itself; that is done from CachyOS on a USB drive.
+
+1. Install CachyOS on the M.2 with the [m2linux guide](https://github.com/abrocoma/PS5-CachyOS/tree/main/m2linux). **A full install erases the whole M.2, PS5 games included.**
+2. In Linux Flasher, press **M2** (top right), then **Set up USB-less boot**. It downloads the starter (about 33 MB) to the PS5's internal storage. You only do this once.
+3. Optional: choose the GPU VRAM in the same menu and press **Set VRAM**. It applies the next time you start Linux from the M.2.
+4. Unplug the USB drive and load [m2loader.elf](https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest/download/m2loader.elf). Do this at every start. Gen3 M.2: insert it after the PS logo, before you load it.
+
+Kernel updates on the M.2 work as usual; you don't have to set this up again.
 
 ## Feedback
 
