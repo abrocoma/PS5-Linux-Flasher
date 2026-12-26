@@ -4,9 +4,9 @@ Flash Linux to a USB drive **from the PS5 itself**. No PC needed.
 
 Linux Flasher is a payload for jailbroken PS5 consoles. It opens a page in the PS5 browser (or on your phone) where you download the image, pick a USB drive and press Flash.
 
-It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 7.3.8 (2026-12-20).
+It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 7.3.11 (2026-12-26).
 
-![Linux Flasher](docs/images/linux-flasher-2.1.1.png)
+![Linux Flasher](docs/images/linux-flasher-2.1.2.png)
 
 <sub>Screenshot with example data.</sub>
 
@@ -30,7 +30,7 @@ All versions are under [Releases](https://github.com/abrocoma/PS5-Linux-Flasher/
 
 1. Copy `Linux_Flasher.elf` to the **root** of the USB drive you load payloads from.
 2. Load it like any other payload. The page opens in the PS5 browser (or open the address from the notification on your phone).
-3. **Image:** download **PS5-CachyOS 7.3.8** with the download icon (once), then select it.
+3. **Image:** download **PS5-CachyOS 7.3.11** with the download icon (once), then select it.
 4. **Destination:** select the USB drive to use. It will be **erased**. At least 16 GB, 64 GB or more recommended.
 5. **Flash:** press **Flash image** and wait for **Done**. Then boot the drive with your Linux loader.
 
@@ -42,7 +42,7 @@ All versions are under [Releases](https://github.com/abrocoma/PS5-Linux-Flasher/
 
 ## Start Linux from the M.2 without USB
 
-![The M2 menu](docs/images/m2-menu-2.1.1.png)
+![The M2 menu](docs/images/m2-menu-2.1.2.png)
 
 For [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) on an M.2 SSD (experimental). The Flasher doesn't install Linux on the M.2 itself; that is done from CachyOS on a USB drive.
 

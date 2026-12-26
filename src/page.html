@@ -369,7 +369,7 @@ function flash(){
       S.busy=true;render();poll();});});
 }
 var PRESETS=[
- {n:'PS5-CachyOS 7.3.8',d:'KDE desktop + Steam Gaming Mode',s:'2.0 GB',r:'Needs a 16 GB+ drive',u:'https://github.com/abrocoma/PS5-CachyOS/releases/download/image-2026-12-20/ps5-cachyos-7.3.8-pc8fe5.img.xz',h:'abbc570acf1a5bfad00d52442b8c8732b864bde25cddc32942d576e6944ff1e0'}];
+ {n:'PS5-CachyOS 7.3.11',d:'KDE desktop + Steam Gaming Mode',s:'2.0 GB',r:'Needs a 16 GB+ drive',u:'https://github.com/abrocoma/PS5-CachyOS/releases/download/image-2026-12-26/ps5-cachyos-7.3.11-pc8fe7.img.xz',h:'647bc95dd3fdfadb2d2f128112dbc465d434633222f49f9c2de29c6ea4bcb32b'}];
 function download(u,h){
   if(!u){activity({icon:'info',title:'Paste a link first',sub:'',stages:['Download','Check','Saved'],stage:0,frac:0,msg:'Paste a link to an .img, .iso, .img.xz or .iso.xz file, or use the download button next to an image.',log:''});return;}
   get('/api/download?url='+encodeURIComponent(u)+(h?'&sha='+h:''),function(r){
