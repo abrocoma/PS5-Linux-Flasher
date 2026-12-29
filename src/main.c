@@ -818,16 +818,19 @@ static int handle(int fd) {
       if (ok) { /* the starter is in place either way, so a loader problem is only reported */
         size_t n = strlen(msg);
         msg[n++] = ' ';
-        m2_getloader(msg + n, sizeof(msg) - n);
+        m2_getloader("m2loader", msg + n, sizeof(msg) - n);
       }
       result(&out, ok, "setupm2", ok ? 0 : EIO, msg);
     }
   } else if (strcmp(path, "/api/getloader") == 0) {
-    char msg[400];
+    char msg[800];
     if (job_busy() || dl_busy()) {
       result(&out, 0, "getloader", EBUSY, "A flash or download is running.");
     } else {
-      int ok = (m2_getloader(msg, sizeof(msg)) == 0);
+      int ok = (m2_getloader("m2loader", msg, 400) == 0);
+      size_t n = strlen(msg);
+      msg[n++] = ' ';
+      ok &= (m2_getloader("usbloader", msg + n, sizeof(msg) - n) == 0);
       result(&out, ok, "getloader", ok ? 0 : EIO, msg);
     }
   } else if (strcmp(path, "/api/setvram") == 0) {

@@ -20,17 +20,16 @@
 
 #define M2_BASE "https://github.com/abrocoma/PS5-CachyOS/releases/download/m2linux-starter-pc8fe5"
 #define M2_DIR  "/data/ps5-linux"
-#define LOADER_URL "https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest/download/m2loader.elf"
+#define LOADER_URL "https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest/download/%s.elf%s"
 #define LOADER_MAX (4u << 20)
-/* Payload Manager (itsPLK): "m2loader.elf" always gets the folder local/m2loader */
+/* Payload Manager (itsPLK): "m2loader.elf" always gets the folder local/m2loader, "usbloader.elf" local/usbloader */
 #ifndef PLDMGR_DIR
 #define PLDMGR_DIR "/data/pldmgr"
 #endif
 #ifndef PLDMGR_PORT
 #define PLDMGR_PORT 8084
 #endif
-#define LOADER_SLOT PLDMGR_DIR "/payloads/local/m2loader"
-#define LOADER_PATH LOADER_SLOT "/m2loader.elf"
+#define LOADER_SLOTS PLDMGR_DIR "/payloads/local"
 
 /* download one URL to a file (via a .part + rename, so a cut connection can't leave a half file) */
 static int m2_fetch(const char *url, const char *path, char *err, size_t el) {
@@ -131,7 +130,7 @@ static int send_all(int s, const void *p, size_t n) {
 
 /* Hand the file to the running Payload Manager, so it keeps its own records.
  * 0 = saved, 1 = Payload Manager isn't running, -1 = it refused */
-static int pldmgr_upload(const uint8_t *buf, size_t n, char *err, size_t el) {
+static int pldmgr_upload(const char *name, const uint8_t *buf, size_t n, char *err, size_t el) {
   struct sockaddr_in a;
   memset(&a, 0, sizeof(a));
   a.sin_family = AF_INET;
@@ -145,9 +144,9 @@ static int pldmgr_upload(const uint8_t *buf, size_t n, char *err, size_t el) {
   if (connect(s, (struct sockaddr *)&a, sizeof(a)) != 0) { close(s); return 1; }
   char h[400];
   int hn = snprintf(h, sizeof(h),
-    "POST /manage:upload?filename=m2loader.elf&mode=replace HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n"
+    "POST /manage:upload?filename=%s.elf&mode=replace HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n"
     "X-PLDMGR-Request: 1\r\nContent-Type: application/octet-stream\r\nContent-Length: %zu\r\n"
-    "Connection: close\r\n\r\n", PLDMGR_PORT, n);
+    "Connection: close\r\n\r\n", name, PLDMGR_PORT, n);
   signal(SIGPIPE, SIG_IGN);
   int sent = send_all(s, h, (size_t)hn) == 0 && send_all(s, buf, n) == 0;
   char ans[64];
@@ -163,19 +162,23 @@ static int pldmgr_upload(const uint8_t *buf, size_t n, char *err, size_t el) {
 }
 
 /* only when Payload Manager isn't running: put the file in its folder ourselves */
-static int slot_write(const uint8_t *buf, size_t n, char *err, size_t el) {
-  static const char *dirs[] = { PLDMGR_DIR "/payloads", PLDMGR_DIR "/payloads/local", LOADER_SLOT };
+static int slot_write(const char *name, const uint8_t *buf, size_t n, char *err, size_t el) {
+  char slot[128], path[192], part[200];
+  snprintf(slot, sizeof(slot), LOADER_SLOTS "/%s", name);
+  snprintf(path, sizeof(path), "%s/%s.elf", slot, name);
+  snprintf(part, sizeof(part), "%s.part", path);
+  const char *dirs[] = { PLDMGR_DIR "/payloads", LOADER_SLOTS, slot };
   struct stat st;
   if (stat(PLDMGR_DIR, &st) != 0) { snprintf(err, el, "Payload Manager not found (" PLDMGR_DIR ")"); return -1; }
   for (int i = 0; i < 3; i++)
     if (mkdir(dirs[i], 0755) != 0 && errno != EEXIST) { snprintf(err, el, "cannot create %s: %s", dirs[i], strerror(errno)); return -1; }
-  int fd = open(LOADER_PATH ".part", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  if (fd < 0) { snprintf(err, el, "cannot write " LOADER_SLOT ": %s", strerror(errno)); return -1; }
+  int fd = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (fd < 0) { snprintf(err, el, "cannot write %s: %s", slot, strerror(errno)); return -1; }
   int ok = write(fd, buf, n) == (ssize_t)n && fsync(fd) == 0;
   if (close(fd) != 0) ok = 0;
-  if (!ok || rename(LOADER_PATH ".part", LOADER_PATH) != 0) {
+  if (!ok || rename(part, path) != 0) {
     snprintf(err, el, "saving failed: %s", strerror(errno));
-    unlink(LOADER_PATH ".part");
+    unlink(part);
     return -1;
   }
   return 0;
@@ -195,20 +198,24 @@ static int same_file(const char *path, const uint8_t *buf, size_t n) {
   return k == 0 && off == n;
 }
 
-/* Newest m2loader.elf from GitHub -> Payload Manager's list. 0 = OK; msg filled either way. */
-int m2_getloader(char *msg, size_t ml) {
+/* Newest <name>.elf from GitHub -> Payload Manager's list. 0 = OK; msg filled either way. */
+int m2_getloader(const char *name, char *msg, size_t ml) {
+  char url[256], path[192];
+  snprintf(path, sizeof(path), LOADER_SLOTS "/%s/%s.elf", name, name);
   char err[256] = "", want[65], sum[65];
   int rc = -1, n;
   uint8_t *buf = malloc(LOADER_MAX);
-  if (!buf) { snprintf(msg, ml, "m2loader: out of memory."); return -1; }
-  if ((n = mem_fetch(LOADER_URL, buf, LOADER_MAX, err, sizeof(err))) < 0) {
-    snprintf(msg, ml, "m2loader download failed: %s", err);
+  if (!buf) { snprintf(msg, ml, "%s: out of memory.", name); return -1; }
+  snprintf(url, sizeof(url), LOADER_URL, name, "");
+  if ((n = mem_fetch(url, buf, LOADER_MAX, err, sizeof(err))) < 0) {
+    snprintf(msg, ml, "%s download failed: %s.", name, err);
     goto out;
   }
-  if (n < 4096 || memcmp(buf, "\177ELF", 4)) { snprintf(msg, ml, "The downloaded m2loader is not a payload file."); goto out; }
+  if (n < 4096 || memcmp(buf, "\177ELF", 4)) { snprintf(msg, ml, "The downloaded %s is not a payload file.", name); goto out; }
   uint8_t side[256];
-  if (mem_fetch(LOADER_URL ".sha256", side, sizeof(side), err, sizeof(err)) < 64) {
-    snprintf(msg, ml, "m2loader not saved, its checksum could not be downloaded: %s", err);
+  snprintf(url, sizeof(url), LOADER_URL, name, ".sha256");
+  if (mem_fetch(url, side, sizeof(side), err, sizeof(err)) < 64) {
+    snprintf(msg, ml, "%s not saved, its checksum could not be downloaded: %s.", name, err);
     goto out;
   }
   memcpy(want, side, 64);
@@ -217,13 +224,13 @@ int m2_getloader(char *msg, size_t ml) {
   sha256_init(&sh);
   sha256_update(&sh, buf, (size_t)n);
   sha256_hex(&sh, sum);
-  if (strcasecmp(want, sum)) { snprintf(msg, ml, "m2loader not saved: wrong checksum, try again."); goto out; }
+  if (strcasecmp(want, sum)) { snprintf(msg, ml, "%s not saved: wrong checksum, try again.", name); goto out; }
 
-  int up = pldmgr_upload(buf, (size_t)n, err, sizeof(err));
-  if (up == 1) up = slot_write(buf, (size_t)n, err, sizeof(err));
-  if (up != 0) { snprintf(msg, ml, "m2loader not saved: %s.", err); goto out; }
-  if (!same_file(LOADER_PATH, buf, (size_t)n)) { snprintf(msg, ml, "m2loader was saved, but reading it back failed."); goto out; }
-  snprintf(msg, ml, "m2loader is in Payload Manager (" LOADER_PATH ").");
+  int up = pldmgr_upload(name, buf, (size_t)n, err, sizeof(err));
+  if (up == 1) up = slot_write(name, buf, (size_t)n, err, sizeof(err));
+  if (up != 0) { snprintf(msg, ml, "%s not saved: %s.", name, err); goto out; }
+  if (!same_file(path, buf, (size_t)n)) { snprintf(msg, ml, "%s was saved, but reading it back failed.", name); goto out; }
+  snprintf(msg, ml, "%s is in Payload Manager (%s).", name, path);
   rc = 0;
 out:
   free(buf);

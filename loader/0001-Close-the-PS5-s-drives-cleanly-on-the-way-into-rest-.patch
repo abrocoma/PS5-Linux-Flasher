@@ -1,0 +1,161 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: abrocoma <347972348+abrocoma@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 03:15:50 -0100
+Subject: [PATCH 1/2] Close the PS5's drives cleanly on the way into rest mode
+
+---
+ include/closedrives.h |  6 ++++
+ include/quiet.h       | 35 ++++++++++++++++++++++
+ source/closedrives.c  | 67 +++++++++++++++++++++++++++++++++++++++++++
+ source/main.c         |  2 ++
+ 4 files changed, 110 insertions(+)
+ create mode 100644 include/closedrives.h
+ create mode 100644 include/quiet.h
+ create mode 100644 source/closedrives.c
+
+diff --git a/include/closedrives.h b/include/closedrives.h
+new file mode 100644
+index 0000000..8bea799
+--- /dev/null
++++ b/include/closedrives.h
+@@ -0,0 +1,6 @@
++#ifndef CLOSEDRIVES_H
++#define CLOSEDRIVES_H
++// Linux starts out of rest mode, so the PS5 system never closes its drives and
++// repairs them at its next start. These close them once everything stopped.
++void closedrives_run(void); // right after requesting rest mode
++#endif
+diff --git a/include/quiet.h b/include/quiet.h
+new file mode 100644
+index 0000000..b08c932
+--- /dev/null
++++ b/include/quiet.h
+@@ -0,0 +1,35 @@
++#ifndef QUIET_H
++#define QUIET_H
++#include <string.h>
++
++// Which moment and which drives. Pure logic, tested on the PC.
++#define SHELL_PROC "SceShellCore"
++#define SYS_PROC "SceSysCore.elf"
++#define SAMPLE_MS 20
++#define STOPPED_MS 1000 // both stopped this long without a break
++
++struct quiet {
++  int stopped_ms;
++};
++
++// *_stopped: 1 stopped, 0 running, -1 not in the list. 1 = safe to close now.
++static inline int quiet_step(struct quiet *q, int shell_stopped, int sys_stopped) {
++  if (shell_stopped != 1 || sys_stopped != 1) {
++    q->stopped_ms = 0;
++    return 0;
++  }
++  q->stopped_ms += SAMPLE_MS;
++  return q->stopped_ms >= STOPPED_MS;
++}
++
++static inline int is_usb(const char *on) {
++  return !strncmp(on, "/mnt/usb", 8) || !strncmp(on, "/mnt/ext", 8);
++}
++
++// Writable drives of the PS5 system. Not USB: Linux may start from there. /user is listed as "ssd0.user", without /dev/.
++static inline int drive_wanted(const char *type, const char *from, const char *on, int rdonly) {
++  if (rdonly || is_usb(on) || !strcmp(on, "/") || !strcmp(type, "nullfs"))
++    return 0;
++  return !strncmp(from, "/dev/", 5) || !strncmp(from, "ssd", 3);
++}
++#endif
+diff --git a/source/closedrives.c b/source/closedrives.c
+new file mode 100644
+index 0000000..ccd066d
+--- /dev/null
++++ b/source/closedrives.c
+@@ -0,0 +1,67 @@
++#include "closedrives.h"
++#include "quiet.h"
++#include <ps5/kernel.h>
++#include <sys/param.h>
++#include <sys/mount.h>
++#include <sys/proc.h>
++#include <sys/sysctl.h>
++#include <sys/types.h>
++#include <sys/user.h>
++#include <time.h>
++#include <unistd.h>
++
++#define GIVE_UP_S 120
++#define SYSTEM_AUTHID 0x4800000000000007ULL // may unmount
++
++static struct quiet q;
++static struct statfs mnt[128];
++
++static double now(void) {
++  struct timespec t;
++  clock_gettime(CLOCK_MONOTONIC, &t);
++  return t.tv_sec + t.tv_nsec / 1e9;
++}
++
++static int system_stopped(void) {
++  static uint8_t buf[4 << 20];
++  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0};
++  size_t len = sizeof(buf);
++  int shell = -1, sys = -1;
++  if (sysctl(mib, 4, buf, &len, NULL, 0) != 0)
++    len = 0;
++  for (size_t off = 0; off + sizeof(struct kinfo_proc) <= len;) {
++    struct kinfo_proc *k = (struct kinfo_proc *)(buf + off);
++    if (k->ki_structsize <= 0) {
++      shell = sys = -1;
++      break;
++    }
++    off += k->ki_structsize;
++    int stopped = k->ki_stat == SSTOP;
++    if (!strcmp(k->ki_comm, SHELL_PROC))
++      shell = stopped && shell != 0;
++    if (!strcmp(k->ki_comm, SYS_PROC))
++      sys = stopped && sys != 0;
++  }
++  return quiet_step(&q, shell, sys);
++}
++
++static void close_drives(void) {
++  int n = getfsstat(mnt, sizeof(mnt), MNT_NOWAIT);
++  for (int i = n - 1; i >= 0; i--) { // newest first: they can lie on older ones
++    struct statfs *m = &mnt[i];
++    if (drive_wanted(m->f_fstypename, m->f_mntfromname, m->f_mntonname, !!(m->f_flags & MNT_RDONLY)))
++      unmount(m->f_mntonname, MNT_FORCE);
++  }
++}
++
++void closedrives_run(void) {
++  double t0 = now();
++  sync();
++  kernel_set_ucred_authid(getpid(), SYSTEM_AUTHID);
++  while (!system_stopped()) {
++    if (now() - t0 > GIVE_UP_S)
++      return; // never stopped: leave the drives as they are
++    usleep(SAMPLE_MS * 1000);
++  }
++  close_drives();
++}
+diff --git a/source/main.c b/source/main.c
+index b6e1372..0fd695c 100644
+--- a/source/main.c
++++ b/source/main.c
+@@ -2,6 +2,7 @@
+ #include "hv_defeat_0506.h"
+ #include "hv_defeat_0607.h"
+ #include "hv_defeat_1160.h"
++#include "closedrives.h"
+ #include "config.h"
+ #include "hv_defeat_13xx.h"
+ #include "loader.h"
+@@ -65,6 +66,7 @@ int main(void) {
+ 
+   sleep(5);
+   enter_rest_mode();
++  closedrives_run();
+ 
+   while (1) {
+     sleep(30);

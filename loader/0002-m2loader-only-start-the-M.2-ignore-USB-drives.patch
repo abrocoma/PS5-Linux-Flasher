@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: abrocoma <347972348+abrocoma@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 01:52:04 -0100
+Subject: [PATCH 2/2] m2loader: only start the M.2, ignore USB drives
+
+---
+ source/loader.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/source/loader.c b/source/loader.c
+index 4f5d799..eac212d 100644
+--- a/source/loader.c
++++ b/source/loader.c
+@@ -13,9 +13,9 @@
+ #include <sys/stat.h>
+ 
+ const char *file_paths[] = {
+-    "/mnt/usb0/",           "/mnt/usb1/",           "/mnt/usb2/",
+-    "/mnt/usb3/",           "/mnt/usb0/PS5/Linux/", "/mnt/usb1/PS5/Linux/",
+-    "/mnt/usb2/PS5/Linux/", "/mnt/usb3/PS5/Linux/",
++    /* m2loader starts the M.2 only: the starter files on internal storage.
++     * USB drives are ignored, the normal ps5-linux loader starts those. */
++    "/data/ps5-linux/",
+ };
+ 
+ long find_and_get_size_of_file(const char *filename, char *found_path);
