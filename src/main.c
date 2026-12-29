@@ -40,7 +40,7 @@
 int boot_linux(char *src, size_t sl, char *err, size_t el);
 #endif
 
-#define VERSION "2.1.2"
+#define VERSION "2.2.0"
 #define PORT 9077
 #define TEST_BYTES (1024 * 1024)
 
@@ -810,12 +810,25 @@ static int handle(int fd) {
     }
 #endif
   } else if (strcmp(path, "/api/setupm2") == 0) {
-    char msg[400];
+    char msg[800];
     if (job_busy() || dl_busy()) {
       result(&out, 0, "setupm2", EBUSY, "A flash or download is running.");
     } else {
       int ok = (m2_setup(msg, sizeof(msg)) == 0);
+      if (ok) { /* the starter is in place either way, so a loader problem is only reported */
+        size_t n = strlen(msg);
+        msg[n++] = ' ';
+        m2_getloader(msg + n, sizeof(msg) - n);
+      }
       result(&out, ok, "setupm2", ok ? 0 : EIO, msg);
+    }
+  } else if (strcmp(path, "/api/getloader") == 0) {
+    char msg[400];
+    if (job_busy() || dl_busy()) {
+      result(&out, 0, "getloader", EBUSY, "A flash or download is running.");
+    } else {
+      int ok = (m2_getloader(msg, sizeof(msg)) == 0);
+      result(&out, ok, "getloader", ok ? 0 : EIO, msg);
     }
   } else if (strcmp(path, "/api/setvram") == 0) {
     char msg[200];

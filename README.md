@@ -47,9 +47,9 @@ All versions are under [Releases](https://github.com/abrocoma/PS5-Linux-Flasher/
 For [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) on an M.2 SSD (experimental). The Flasher doesn't install Linux on the M.2 itself; that is done from CachyOS on a USB drive.
 
 1. Install CachyOS on the M.2 with the [m2linux guide](https://github.com/abrocoma/PS5-CachyOS/tree/main/m2linux). **A full install erases the whole M.2, PS5 games included.**
-2. In Linux Flasher, press **M2** (top right), then **Set up USB-less boot**. It downloads the starter (about 33 MB) to the PS5's internal storage. You only do this once.
+2. In Linux Flasher, press **M2** (top right), then **Set up USB-less boot**. It downloads the starter (about 33 MB) to the PS5's internal storage and puts `m2loader.elf` into [Payload Manager](https://github.com/itsPLK/ps5-payload-manager), if you have it. You only do this once; **Get the newest m2loader** in the same menu updates the loader later.
 3. Optional: choose the GPU VRAM in the same menu and press **Set VRAM**. It applies the next time you start Linux from the M.2.
-4. Unplug the USB drive and load [m2loader.elf](https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest/download/m2loader.elf). Do this at every start. Gen3 M.2: insert it after the PS logo, before you load it.
+4. Start **m2loader** from Payload Manager, or load [m2loader.elf](https://github.com/abrocoma/PS5-Linux-Flasher/releases/latest/download/m2loader.elf) yourself. Do this at every start. It only starts the M.2; to start from a USB drive, use the normal loader. Gen3 M.2: insert it after the PS logo, before you load it.
 
 Kernel updates on the M.2 work as usual; you don't have to set this up again.
 
