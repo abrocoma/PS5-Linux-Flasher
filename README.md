@@ -6,7 +6,7 @@ Linux Flasher is a payload for jailbroken PS5 consoles. It opens a page in the P
 
 It ships with one image: [PS5-CachyOS](https://github.com/abrocoma/PS5-CachyOS) 7.3.11 (2026-12-26).
 
-![Linux Flasher](docs/images/linux-flasher-2.1.2.png)
+![Linux Flasher](docs/images/linux-flasher-2.2.0.png)
 
 <sub>Screenshot with example data.</sub>
 
